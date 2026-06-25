@@ -1,16 +1,697 @@
-﻿<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>务虚此行</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;700&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>务虚此行</title>
+<style>
+/* ===== 根基变量 ===== */
+:root {
+  --bg: #0b0b0d;
+  --surface: #111115;
+  --ink: #c2b8a8;
+  --ink-dim: #6b6458;
+  --ink-faint: #3d3932;
+  --accent: #a09070;
+  --accent-warm: #c4a060;
+  --accent-cool: #7a8a8a;
+  --timeline-w: 180px;
+  --text-serif: "Noto Serif SC", "SimSun", "宋体", "Source Han Serif SC", serif;
+  --text-sans: "Noto Sans SC", "PingFang SC", "微软雅黑", sans-serif;
+}
+
+/* ===== 全局重置 ===== */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--text-serif);
+  line-height: 2;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ===== 背景氛围层 ===== */
+#atmosphere {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  overflow: hidden;
+}
+#atmosphere .orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(120px); opacity: 0.04;
+  animation: orbDrift 40s ease-in-out infinite alternate;
+}
+#atmosphere .orb:nth-child(1) { width:60vw; height:60vw; top:-20%; left:-20%; background:#8a7a5a; }
+#atmosphere .orb:nth-child(2) { width:50vw; height:50vw; top:30%; right:-15%; background:#6a7a7a; animation-delay:-15s; animation-duration:50s; }
+#atmosphere .orb:nth-child(3) { width:40vw; height:40vw; bottom:-10%; left:30%; background:#5a5a4a; animation-delay:-30s; animation-duration:35s; }
+
+@keyframes orbDrift {
+  0% { transform: translate(0,0) scale(1); }
+  25% { transform: translate(8vw,5vh) scale(1.15); }
+  50% { transform: translate(-3vw,10vh) scale(0.9); }
+  75% { transform: translate(-6vw,-3vh) scale(1.1); }
+  100% { transform: translate(4vw,-8vh) scale(1.05); }
+}
+
+#particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.particle {
+  position: absolute; width: 2px; height: 2px;
+  background: var(--accent); border-radius: 50%; opacity: 0;
+  animation: floatUp 12s linear infinite;
+}
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(100vh) scale(0); }
+  10% { opacity: 0.5; }
+  90% { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(-10vh) scale(1.5); }
+}
+
+/* ===== 左侧时间轴 ===== */
+#timeline {
+  position: fixed; left: 0; top: 0;
+  width: var(--timeline-w); height: 100vh;
+  z-index: 100;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  padding: 2rem 1rem 2rem 2.2rem;
+  background: linear-gradient(90deg, rgba(11,11,13,0.92) 0%, rgba(11,11,13,0.6) 85%, transparent 100%);
+  border-right: 1px solid var(--ink-faint);
+  transition: all 0.4s ease;
+}
+#timeline::before {
+  content: '';
+  position: absolute; right: -1px; top: 50%; transform: translateY(-50%);
+  width: 2px; height: 70%;
+  background: linear-gradient(180deg, transparent 0%, var(--accent) 20%, var(--accent) 80%, transparent 100%);
+  opacity: 0.3;
+}
+.tl-title {
+  font-size: 0.85rem; letter-spacing: 0.4em; color: var(--ink-dim);
+  margin-bottom: 2rem; writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: var(--text-sans);
+}
+.tl-nav { list-style: none; display: flex; flex-direction: column; gap: 1.2rem; }
+.tl-nav a {
+  text-decoration: none; color: var(--ink-dim); font-size: 0.85rem;
+  letter-spacing: 0.15em; transition: all 0.35s ease;
+  display: flex; align-items: center; gap: 0.5rem; position: relative;
+  font-family: var(--text-sans); white-space: nowrap;
+}
+.tl-nav a .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink-faint); flex-shrink: 0; transition: all 0.35s ease;
+}
+.tl-nav a:hover, .tl-nav a.active { color: var(--accent-warm); }
+.tl-nav a:hover .dot, .tl-nav a.active .dot {
+  background: var(--accent-warm); box-shadow: 0 0 10px var(--accent-warm);
+}
+.tl-nav a.active { font-weight: 600; }
+
+.tl-progress {
+  margin-top: auto; height: 100px; width: 10px; align-self: center;
+  background: var(--ink-faint); border-radius: 5px; overflow: hidden; opacity: 0.3;
+}
+.tl-progress-bar {
+  width: 100%; background: var(--accent); border-radius: 5px;
+  transition: height 0.2s ease;
+}
+
+/* ===== 主内容区 ===== */
+#main { margin-left: var(--timeline-w); position: relative; z-index: 1; }
+
+/* ===== Hero / 首页 ===== */
+#hero {
+  min-height: 100vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 4rem 2rem; position: relative; text-align: center;
+}
+.hero-title {
+  font-size: clamp(3rem, 8vw, 6rem); font-weight: 200;
+  letter-spacing: 0.5em; color: var(--ink); margin-bottom: 0.3em;
+  opacity: 0; animation: fadeUp 1.5s 0.3s ease forwards;
+}
+.hero-sub {
+  font-size: 0.85rem; letter-spacing: 0.4em; color: var(--ink-dim);
+  margin-bottom: 3rem; opacity: 0; animation: fadeUp 1.5s 0.6s ease forwards;
+}
+.hero-desc {
+  max-width: 480px; font-size: 0.9rem; color: var(--ink-dim);
+  line-height: 2.2; opacity: 0; animation: fadeUp 1.5s 0.9s ease forwards;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform: translateY(30px); }
+  to { opacity:1; transform: translateY(0); }
+}
+
+/* ===== 三形象区 ===== */
+#three-selves {
+  display: flex; justify-content: center; align-items: flex-end;
+  gap: clamp(2rem, 6vw, 6rem); margin-top: 3rem;
+  opacity: 0; animation: fadeUp 1.5s 1.2s ease forwards;
+}
+.self-card {
+  display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  cursor: pointer; transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+}
+.self-card:hover { transform: translateY(-12px); }
+.self-card svg, .self-card img { width: clamp(110px, 18vw, 180px); height: auto; }
+.self-card img { display: block; }
+.self-card .label {
+  font-size: 0.85rem; letter-spacing: 0.25em; color: var(--ink-dim); transition: color 0.3s;
+}
+.self-card:hover .label { color: var(--accent-warm); }
+.self-card .sub-label {
+  font-size: 0.65rem; color: var(--ink-faint); letter-spacing: 0.1em;
+  max-width: 160px; text-align: center; line-height: 1.6;
+}
+
+/* ===== 通用章节样式 — 居中 ===== */
+.chapter {
+  min-height: 100vh; padding: 6rem 4rem;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative; text-align: center;
+}
+.chapter-num {
+  font-size: 6rem; font-weight: 100;
+  color: rgba(162, 144, 112, 0.04);
+  position: absolute; top: 2rem; right: 3rem;
+  line-height: 1; pointer-events: none; user-select: none;
+}
+.chapter-header { margin-bottom: 3rem; }
+.chapter-header .ch-title {
+  font-size: 1.8rem; font-weight: 300; letter-spacing: 0.2em;
+  color: var(--ink); margin-bottom: 0.5rem;
+}
+.chapter-header .ch-sub {
+  font-size: 0.8rem; color: var(--ink-dim); letter-spacing: 0.2em;
+  font-family: var(--text-sans);
+}
+
+/* ===== 概念插图意向图 ===== */
+.concept-illus {
+  display: flex; justify-content: center; margin: 3rem 0; opacity: 1;
+}
+.concept-illus svg { max-width: 340px; height: auto; filter: brightness(1.3); }
+
+/* ===== 内容块 — 居中 ===== */
+.content-block {
+  max-width: 660px; margin: 0 auto 2.5rem auto;
+}
+.content-block p {
+  text-indent: 2em; margin-bottom: 1em;
+  font-size: 0.95rem; line-height: 2.3; color: var(--ink);
+  text-align: justify;
+}
+
+/* ===== 引用块 — 居中 ===== */
+.pull-quote {
+  border-left: 2px solid var(--accent);
+  padding: 1rem 1.8rem; margin: 2.5rem auto;
+  font-style: italic; color: var(--accent-warm);
+  font-size: 0.95rem; line-height: 2;
+  max-width: 560px; text-align: left;
+}
+
+/* ===== 结尾 ===== */
+#ending {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; gap: 2rem;
+}
+#ending .end-line { font-size: 1.1rem; letter-spacing: 0.2em; color: var(--ink); }
+#ending .end-sign { font-size: 0.85rem; color: var(--ink-dim); letter-spacing: 0.3em; }
+
+/* ===== 分割线 ===== */
+.section-divider {
+  text-align: center; padding: 3rem 0;
+  color: var(--ink-faint); font-size: 1.2rem; letter-spacing: 0.6em; user-select: none;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 768px) {
+  #timeline { width: 60px; padding: 1rem 0.5rem; }
+  .tl-nav a span:not(.dot) { display: none; }
+  .tl-nav a .dot { width: 10px; height: 10px; }
+  :root { --timeline-w: 60px; }
+  .chapter { padding: 3rem 1.5rem; }
+  .chapter-num { font-size: 3rem; right: 1rem; }
+  #three-selves { flex-direction: column; align-items: center; gap: 2rem; }
+  .content-block { max-width: 100%; }
+}
+
+/* ===== 滚动渐现动画 ===== */
+.reveal {
+  opacity: 0; transform: translateY(40px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+.concept-illus.reveal,
+.concept-illus.reveal.visible { opacity: 0.9; transform: translateY(0); }
+
+/* ===== SVG 滤镜 ===== */
+.svg-filters { display: none; }
+</style>
+</head>
+<body>
+
+<!-- SVG 滤镜 -->
+<svg class="svg-filters" aria-hidden="true">
+  <defs>
+    <filter id="sketch">
+      <feTurbulence type="turbulence" baseFrequency="0.015" numOctaves="3" result="turbulence"/>
+      <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="1.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="sketch-rough">
+      <feTurbulence type="turbulence" baseFrequency="0.025" numOctaves="3" result="turbulence"/>
+      <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="sketch-subtle">
+      <feTurbulence type="turbulence" baseFrequency="0.008" numOctaves="2" result="turbulence"/>
+      <feDisplacementMap in="SourceGraphic" in2="turbulence" scale="0.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ===== 背景 ===== -->
+<div id="atmosphere">
+  <div class="orb"></div><div class="orb"></div><div class="orb"></div>
+</div>
+<div id="particles"></div>
+
+<!-- ===== 左侧时间轴 ===== -->
+<nav id="timeline">
+  <div class="tl-title">务虚此行</div>
+  <ul class="tl-nav">
+    <li><a href="#home" class="active" data-section="home"><span class="dot"></span><span>序</span></a></li>
+    <li><a href="#preface" data-section="preface"><span class="dot"></span><span>前言</span></a></li>
+    <li><a href="#ch-self" data-section="ch-self"><span class="dot"></span><span>自我</span></a></li>
+    <li><a href="#ch-small" data-section="ch-small"><span class="dot"></span><span>小我</span></a></li>
+    <li><a href="#ch-me" data-section="ch-me"><span class="dot"></span><span>我</span></a></li>
+    <li><a href="#ending" data-section="ending"><span class="dot"></span><span>末</span></a></li>
+  </ul>
+  <div class="tl-progress"><div class="tl-progress-bar" id="tl-bar" style="height:0%"></div></div>
+</nav>
+
+<!-- ===== 主内容 ===== -->
+<div id="main">
+
+<!-- ==================== Hero ==================== -->
+<section id="home">
+<div id="hero">
+  <h1 class="hero-title">务虚此行</h1>
+  <p class="hero-sub">见自己 · 谓之务虚</p>
+  <p class="hero-desc">"于是我将自己分为自我、本我和小我……那么，请君入瓮。"</p>
+
+  <div id="three-selves">
+
+    <!-- ═══ 自我：神性、傲慢 ═══ -->
+    <div class="self-card" title="自我 · 神性之我">
+      <img src="自我.png" alt="自我 · 神性之我" class="self-img">
+      <span class="label">自 我</span>
+      <span class="sub-label">神性之我 · 高傲审视</span>
+    </div>
+
+    <!-- ═══ 本我：行走 ═══ -->
+    <div class="self-card" title="本我 · 现实之我">
+      <img src="本我.png" alt="本我 · 现实之我" class="self-img">
+      <span class="label">本 我</span>
+      <span class="sub-label">现实之我 · 循心探索</span>
+    </div>
+
+    <!-- ═══ 小我：端坐冥想 ═══ -->
+    <div class="self-card" title="小我 · 唯心之我">
+      <img src="小我.png" alt="小我 · 唯心之我" class="self-img">
+      <span class="label">小 我</span>
+      <span class="sub-label">唯心之我 · 端坐内省</span>
+    </div>
+
+  </div>
+</div>
+</section>
+
+<div class="section-divider">· · ·</div>
+
+<!-- ==================== 一 前言 ==================== -->
+<section id="preface" class="chapter">
+  <div class="chapter-num">一</div>
+  <div class="chapter-header reveal">
+    <h2 class="ch-title">前言</h2>
+    <p class="ch-sub">体裁规则笼罩不到的角落</p>
+  </div>
+  <div class="content-block reveal">
+    <p>此刻，阴天挑动情绪共鸣，是唯心主义的违心时刻。莫名其妙的出生，多年以后无人知晓地在某处死亡，这大概就是我无足轻重的一生。可是人嘛，总有一丝不甘，牵动自己不去畏惧命途，于是我想要讲一讲自己，说一说我眼中的世界。很多想法，我不说就没人知道。</p>
+    <p>关于写作，关于体裁的选择，我只想到散文，或者说我只剩散文。我曾设想构建一个宏大的世界观，试着像童年时每夜入睡总有新的故事开篇，可惜那份幻想的能力在我某天想起来后生出陌生，也在我逐渐急躁后捞了空。诗歌呢？同样是随着年岁增长变得越发浑浊，我认定孩童才是最好的诗人，他们可以写得干净。</p>
+  </div>
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 240 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <path d="M8 42 Q42 22 62 35 Q82 48 108 26 Q128 12 158 32 Q178 42 198 30 Q218 18 235 35" stroke="#5a5448" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
+        <path d="M8 42 Q42 22 62 35 Q82 48 108 26 Q128 12 158 32 Q178 42 198 30 Q218 18 235 35" stroke="#6b6458" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M8 50 Q48 34 80 43 Q112 52 140 38 Q170 28 200 40 Q220 46 235 42" stroke="#6b6458" stroke-width="0.8" fill="none" stroke-linecap="round" opacity="0.5"/>
+        <text x="22" y="22" fill="#6b6458" font-size="8" font-family="serif" opacity="0.6">散</text>
+        <text x="78" y="14" fill="#6b6458" font-size="8" font-family="serif" opacity="0.5">文</text>
+        <text x="132" y="21" fill="#6b6458" font-size="7" font-family="serif" opacity="0.55">思</text>
+        <text x="185" y="16" fill="#6b6458" font-size="7" font-family="serif" opacity="0.65">绪</text>
+        <circle cx="48" cy="18" r="1.2" fill="#c4a060" opacity="0.6"/>
+        <circle cx="108" cy="10" r="0.8" fill="#c4a060" opacity="0.5"/>
+        <circle cx="165" cy="24" r="1" fill="#c4a060" opacity="0.55"/>
+        <circle cx="210" cy="12" r="0.9" fill="#c4a060" opacity="0.5"/>
+      </g>
+    </svg>
+  </div>
+  <div class="content-block reveal">
+    <p>那么，只有散文，什么是散文。我安慰自己写日记应该算，可文责自负，自是力求让这篇长文看起来体面。二十余年前，一位以生病为职的作家将散文称为无法被定义的思绪，是体裁规则笼罩不到的角落，是任何时刻一个突然冒出、无家可归的念头。是了，敏感内耗的我们饱含散文。</p>
+    <p>以随笔铺陈，只当是同自己的对话，有时念头顿拙便顺意收笔，再有所悟时填补上。思考是水到渠成的事。在这条无人生还的线段里，有喜怒哀乐，亦有生存和死亡，只是我们总愿意去相信还有那么些未来时刻的我们总会变好，也总在苦思冥想那么多个节点的自己没能把当下过好。</p>
+    <p>逐渐意识到在很长一段岁月以来，我未曾出现在他人的记录与叙事之中，于是我亲力亲为。大脑将思考抽丝剥茧，抽离出一个观察自我否定的自己，其中再衍生出行动力低下，为惰性主控的我，将忽然生出的念头记作零碎的笔记，从未深入。故而有此行，见自己，谓之务虚。于是我将自己分为<strong>自我</strong>、<strong>本我</strong>和<strong>小我</strong>。自我是神性之我，占领道德的高地；本我是循心探索，活在现实之我；小我是唯心主义作祟时冒出的零碎思考。那么，请君入瓮。</p>
+  </div>
+</section>
+
+<div class="section-divider">· · ·</div>
+
+<!-- ==================== 二 我与自我 ==================== -->
+<section id="ch-self" class="chapter">
+  <div class="chapter-num">二</div>
+  <div class="chapter-header reveal">
+    <h2 class="ch-title">我与自我：和光同尘</h2>
+    <p class="ch-sub">被讨厌的勇气 · 与被自己讨厌的勇气</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 260 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <path d="M60 118 L130 62 L200 118" stroke="#5a5448" stroke-width="2.5" fill="none" opacity="0.5"/>
+        <path d="M60 118 L130 62 L200 118" stroke="#6b6458" stroke-width="1.6" fill="none"/>
+        <line x1="80" y1="108" x2="125" y2="75" stroke="#5a5448" stroke-width="0.5" opacity="0.55"/>
+        <line x1="90" y1="115" x2="128" y2="78" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <line x1="100" y1="118" x2="130" y2="85" stroke="#5a5448" stroke-width="0.5" opacity="0.65"/>
+        <line x1="160" y1="108" x2="132" y2="75" stroke="#5a5448" stroke-width="0.5" opacity="0.55"/>
+        <line x1="170" y1="115" x2="132" y2="78" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <line x1="130" y1="62" x2="130" y2="40" stroke="#c2b8a8" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="130" cy="28" rx="12" ry="14" stroke="#c2b8a8" stroke-width="2" fill="none"/>
+        <ellipse cx="130" cy="12" rx="8" ry="2.5" stroke="#c4a060" stroke-width="1" fill="none" opacity="0.6"/>
+        <path d="M118 100 Q124 96 130 100 Q136 96 142 100" stroke="#6b6458" stroke-width="1.2" fill="none" opacity="0.65"/>
+        <ellipse cx="130" cy="108" rx="18" ry="2" stroke="#5a5448" stroke-width="0.8" fill="none" opacity="0.5"/>
+        <text x="42" y="122" fill="#6b6458" font-size="7" font-family="sans-serif" opacity="0.5">审视者</text>
+        <text x="190" y="122" fill="#6b6458" font-size="7" font-family="sans-serif" opacity="0.6">被审视</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>人总会将自己的神性摆在很高的位置，居高临下地审视人性一面的自己。当下互联网构筑的全知视角均在提醒我们，精神内耗是不可避免却可摆脱的，于是专家不少，疗法颇多，初病寻医的患者们却更为混沌。而这样的问题又被持续解构，成娱乐，成调侃，成无措的告别。</p>
+    <p>半年前，我躺在床上，发光的屏幕照着脸，光线涣散，名为不安的拥趸在心底将我托举。我知道那俩位不速之客又要未请自来。"那段感情里的你怎么就处理得不能再好些。""现在仍是虚度，一年后的你依旧令人失望。"被消失的过去和尚未到来的未来反复鞭挞，一边不放过，一边放不过。</p>
+  </div>
+
+  <div class="pull-quote reveal">
+    "被讨厌的勇气并非只是求索被他人讨厌的勇气，而更为需要被自己讨厌的勇气。"
+  </div>
+
+  <div class="content-block reveal">
+    <p>很多时候我是讨厌自己的，只是常常避而不谈。我想他可以试着明白蒲公英的美并不在于它聚附伞柄，而在其让自己散落于自然生出新风。或许我也应该明白，与自己和解的过程并非拾起碎落满地的自己，而恰恰是允许自己散落在任何看不清的角落，即便落在泥泞，在腐肉，在血泊。</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 220 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <path d="M110 148 Q108 100 110 60" stroke="#5a5448" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <path d="M110 148 Q108 100 110 60" stroke="#6b6458" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M109 120 Q90 112 82 118" stroke="#6b6458" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+        <path d="M109 110 Q125 102 135 108" stroke="#6b6458" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.5"/>
+        <circle cx="110" cy="52" r="9" stroke="#c4a060" stroke-width="1.4" fill="none" opacity="0.75"/>
+        <circle cx="110" cy="52" r="4" fill="#c4a060" opacity="0.65"/>
+        <line x1="110" y1="46" x2="72" y2="18" stroke="#6b6458" stroke-width="1" opacity="0.55"/>
+        <circle cx="70" cy="16" r="5" stroke="#c4a060" stroke-width="1" fill="none" opacity="0.65"/>
+        <line x1="110" y1="50" x2="148" y2="15" stroke="#6b6458" stroke-width="0.9" opacity="0.5"/>
+        <circle cx="150" cy="13" r="4.5" stroke="#c4a060" stroke-width="0.9" fill="none" opacity="0.6"/>
+        <line x1="110" y1="55" x2="48" y2="35" stroke="#6b6458" stroke-width="0.9" opacity="0.65"/>
+        <circle cx="46" cy="34" r="4.5" stroke="#c4a060" stroke-width="0.9" fill="none" opacity="0.55"/>
+        <line x1="108" y1="48" x2="85" y2="8" stroke="#6b6458" stroke-width="0.6" opacity="0.6"/>
+        <circle cx="84" cy="6" r="2.8" stroke="#c4a060" stroke-width="0.7" fill="none" opacity="0.65"/>
+        <line x1="112" y1="50" x2="135" y2="5" stroke="#6b6458" stroke-width="0.6" opacity="0.55"/>
+        <circle cx="137" cy="3" r="2.5" stroke="#c4a060" stroke-width="0.7" fill="none" opacity="0.6"/>
+        <line x1="110" y1="56" x2="55" y2="52" stroke="#6b6458" stroke-width="0.6" opacity="0.55"/>
+        <circle cx="53" cy="51" r="2.5" stroke="#c4a060" stroke-width="0.7" fill="none" opacity="0.6"/>
+        <circle cx="32" cy="22" r="1.5" fill="#c4a060" opacity="0.65"/>
+        <circle cx="168" cy="28" r="1.8" fill="#c4a060" opacity="0.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>一段时间以来，夜晚入睡前，我会端坐床铺冥想。从深呼吸，到正常的呼吸，再聚焦一呼一吸间的起伏，试着同自我对话，去迁就他的傲慢，才在习惯中逐渐让自我休眠。"减少与情绪的对抗，情绪都有其所用，观察和感受当下的情绪。"我不得不承认那个自以为是的自我接纳了一部分的不完美。</p>
+    <p>观内心而本自具足，阅万物而虚怀若谷。沉浸内视可以让自我放下姿态，过程似山中观花，将浮躁的他迁移到一个安宁的净土。结果呢，我是对的，他也没错。道理呢，孤阴不长，独阳不生。</p>
+  </div>
+</section>
+
+<div class="section-divider">· · ·</div>
+
+<!-- ==================== 三 我与小我 ==================== -->
+<section id="ch-small" class="chapter">
+  <div class="chapter-num">三</div>
+  <div class="chapter-header reveal">
+    <h2 class="ch-title">我与小我：与死共生</h2>
+    <p class="ch-sub">存在焦虑 · 虚无 · 解构 · 死亡</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 220 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <ellipse cx="110" cy="112" rx="55" ry="3" stroke="#5a5448" stroke-width="1.5" fill="none" opacity="0.55"/>
+        <path d="M75 30 L60 85 L160 85 L145 30 Z" stroke="#5a5448" stroke-width="2.5" fill="none" stroke-linejoin="round" opacity="0.5"/>
+        <path d="M75 30 L60 85 L160 85 L145 30 Z" stroke="#6b6458" stroke-width="1.8" fill="none" stroke-linejoin="round"/>
+        <path d="M82 36 L70 78 L150 78 L138 36 Z" stroke="#5a5448" stroke-width="1.2" fill="none" opacity="0.65"/>
+        <line x1="110" y1="30" x2="110" y2="85" stroke="#6b6458" stroke-width="0.7" opacity="0.55"/>
+        <line x1="75" y1="55" x2="145" y2="55" stroke="#6b6458" stroke-width="0.7" opacity="0.55"/>
+        <line x1="85" y1="85" x2="78" y2="115" stroke="#6b6458" stroke-width="1" opacity="0.6" stroke-dasharray="3 5"/>
+        <line x1="110" y1="85" x2="110" y2="118" stroke="#6b6458" stroke-width="1" opacity="0.65" stroke-dasharray="3 5"/>
+        <line x1="135" y1="85" x2="142" y2="115" stroke="#6b6458" stroke-width="1" opacity="0.6" stroke-dasharray="3 5"/>
+        <path d="M76 112 L78 118 L80 112" stroke="#6b6458" stroke-width="0.8" fill="none" opacity="0.6"/>
+        <path d="M108 115 L110 120 L112 115" stroke="#6b6458" stroke-width="0.8" fill="none" opacity="0.65"/>
+        <path d="M140 112 L142 118 L144 112" stroke="#6b6458" stroke-width="0.8" fill="none" opacity="0.6"/>
+        <path d="M108 16 Q100 4 94 14 Q88 4 80 14" stroke="#c4a060" stroke-width="1.2" fill="none" opacity="0.55" stroke-linecap="round"/>
+        <path d="M112 16 Q120 4 126 14 Q132 4 140 14" stroke="#c4a060" stroke-width="1.2" fill="none" opacity="0.55" stroke-linecap="round"/>
+        <circle cx="110" cy="16" r="1.5" fill="#c4a060" opacity="0.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>人生是一本悖论满溢的书。扉页是哭啼的来，却指望我们在终页落款圆满。小时候家里的东西很少，挡不住心中的恐惧，我一直知道，墙的另一边放着一口棺材，它比我年长几岁。每当需要走到那个房间取什么物品就会恐慌，脑海里似是爬进诸多鬼魅令身心发怵。直到奶奶乘上这趟候客已久的列车，死亡就不再只是意识中的恐吓，我与它已纠缠不清。</p>
+    <p>你看这个世界，于人类的渺小可假设宇宙是无限大的密闭，而在人类所知维度中，时间仍是无法探知的奥秘，那么穷尽是必然，即熵增。生命拟作一条线段，即活的始终；则死亡为射线，生静止后的无穷。那么大家的结果都是死路一条，似乎只有这条线段的深厚不同。</p>
+    <p>倘若如此想，生与死并无区别，既无区别，何谈生命意义，莫非要追证死亡的意义吗？在看了许多辩论赛以后，尤其是哲理辩，我发现在辩手们的论述中"建构"与"解构"是一个很频繁出现的词汇。</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 300 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <rect x="15" y="20" width="65" height="44" stroke="#c2b8a8" stroke-width="1.6" fill="none" rx="1"/>
+        <line x1="25" y1="20" x2="25" y2="64" stroke="#c2b8a8" stroke-width="0.8" opacity="0.5"/>
+        <line x1="42" y1="20" x2="42" y2="64" stroke="#c2b8a8" stroke-width="0.8" opacity="0.5"/>
+        <line x1="58" y1="20" x2="58" y2="64" stroke="#c2b8a8" stroke-width="0.8" opacity="0.5"/>
+        <line x1="72" y1="20" x2="72" y2="64" stroke="#c2b8a8" stroke-width="0.8" opacity="0.5"/>
+        <line x1="15" y1="32" x2="80" y2="32" stroke="#c2b8a8" stroke-width="0.6" opacity="0.55"/>
+        <line x1="15" y1="44" x2="80" y2="44" stroke="#c2b8a8" stroke-width="0.6" opacity="0.55"/>
+        <line x1="15" y1="56" x2="80" y2="56" stroke="#c2b8a8" stroke-width="0.6" opacity="0.55"/>
+        <path d="M92 42 Q125 35 140 42" stroke="#6b6458" stroke-width="1.4" fill="none" stroke-dasharray="5 4"/>
+        <path d="M135 37 L142 42 L135 47" stroke="#6b6458" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="155" y="22" width="22" height="16" stroke="#6b6458" stroke-width="1.5" fill="none" rx="0.5" transform="rotate(15 166 30)"/>
+        <rect x="182" y="44" width="16" height="13" stroke="#6b6458" stroke-width="1.5" fill="none" rx="0.5" transform="rotate(-10 190 50)"/>
+        <rect x="208" y="20" width="28" height="11" stroke="#6b6458" stroke-width="1.5" fill="none" rx="0.5" transform="rotate(8 222 25)"/>
+        <rect x="222" y="40" width="13" height="19" stroke="#6b6458" stroke-width="1.3" fill="none" rx="0.5" transform="rotate(-22 228 50)"/>
+        <rect x="245" y="24" width="19" height="9" stroke="#6b6458" stroke-width="1.3" fill="none" rx="0.5" transform="rotate(28 254 28)"/>
+        <rect x="260" y="42" width="10" height="10" stroke="#6b6458" stroke-width="1" fill="none" rx="0.5" transform="rotate(-8 265 47)"/>
+        <line x1="170" y1="52" x2="175" y2="58" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <line x1="205" y1="58" x2="210" y2="62" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <line x1="240" y1="55" x2="248" y2="60" stroke="#5a5448" stroke-width="0.5" opacity="0.65"/>
+        <text x="22" y="14" fill="#6b6458" font-size="8" font-family="sans-serif" opacity="0.6">建构</text>
+        <text x="238" y="76" fill="#6b6458" font-size="8" font-family="sans-serif" opacity="0.6">解构</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>由此我开始在意识环游，像以往一样，作为一个有限生命体去思考无限生命外的事物：思想撰写作为理论会穷尽吗，或千百万年以后。那么人类之娱乐叙事，亦会在无穷光阴的解构中消亡殆尽。人类终将灭绝，虽与你我无关。</p>
+    <p>短视频，过去现在，以及有限的将来都在盛行。我们会发现，这些娱乐现象的背后，已经逐渐从建构穷尽到了解构。譬如说梗文化，"牛"被解构成"666"，再被解构到"六百六十六"。之后呢，且待叙事再次被拆解。</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <line x1="110" y1="72" x2="110" y2="54" stroke="#c2b8a8" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="110" cy="46" r="5" stroke="#c2b8a8" stroke-width="1" fill="none"/>
+        <line x1="110" y1="72" x2="106" y2="84" stroke="#c2b8a8" stroke-width="0.8" stroke-linecap="round"/>
+        <line x1="110" y1="72" x2="114" y2="84" stroke="#c2b8a8" stroke-width="0.8" stroke-linecap="round"/>
+        <circle cx="110" cy="62" r="18" stroke="#5a5448" stroke-width="0.9" fill="none" opacity="0.65"/>
+        <circle cx="110" cy="62" r="32" stroke="#5a5448" stroke-width="0.85" fill="none" opacity="0.5"/>
+        <circle cx="110" cy="62" r="48" stroke="#5a5448" stroke-width="0.8" fill="none" opacity="0.6"/>
+        <circle cx="110" cy="62" r="66" stroke="#5a5448" stroke-width="0.75" fill="none" opacity="0.5"/>
+        <circle cx="110" cy="62" r="86" stroke="#5a5448" stroke-width="0.7" fill="none" opacity="0.4"/>
+        <circle cx="110" cy="62" r="106" stroke="#5a5448" stroke-width="0.6" fill="none" opacity="0.3"/>
+        <circle cx="110" cy="62" r="126" stroke="#5a5448" stroke-width="0.5" fill="none" opacity="0.25"/>
+        <path d="M92 44 Q96 38 102 40" stroke="#5a5448" stroke-width="0.6" fill="none" opacity="0.55"/>
+        <path d="M136 78 Q142 82 138 88" stroke="#5a5448" stroke-width="0.6" fill="none" opacity="0.5"/>
+        <text x="118" y="42" fill="#6b6458" font-size="9" font-family="sans-serif" opacity="0.5">?</text>
+        <text x="80" y="40" fill="#6b6458" font-size="6" font-family="sans-serif" opacity="0.55">?</text>
+        <text x="150" y="65" fill="#6b6458" font-size="5" font-family="sans-serif" opacity="0.65">?</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>当思想被解构至穷尽，文字只剩下干硬的嘴唇上下触碰，生命只剩无休的重复，那么，"人活着的意义"是否作为死亡的终点，及文明的湮灭。有时候我只是洗衣服，流水冲刷着手，而它骤然降临：偌大的虚无，吞噬眼前的实物。一个声音，似恶灵的低语，"死亡之后，我在哪？空白。什么遗忘、量子纠缠、灵魂和上帝都是无稽之谈。一百年没有我，一千年没有我，一万年一亿年还是没有我。即便真的有莫比乌斯，即便文明重现，那个'我'怎会是现在的我。"死了就是没了。没了，就真的没了。</p>
+  </div>
+
+  <div class="pull-quote reveal">
+    "人无法跨过同一条河，却常常由着宿命和仪式牵动内心在不同的时间做同样的事。"
+  </div>
+
+  <div class="content-block reveal">
+    <p>哲学家将这份恐惧称之为存在焦虑。于是我建构这样一个世界：人类永生。无穷尽的寿命，无知觉跳动的心脏，这样想必就不会陷入绝望？这样的文明会走向何处，我们不妨试着推演……因此，死亡赋予生命的有限性使人类不得不将时间尽可能利用起来，去创造生命的存在意义。如此看来，造物者可谓周密与残酷。不论是死亡，是永生，人类都走不出绝望的虚无。</p>
+    <p>你看，这时间的轴如何拨，能够回忆起的画面节节穷尽。作为有限生命体去追问与思考无限生命外的事物需要承担极大的虚无高压，需要面对人自身不愿建构却已建构的由绝望为基的世界。这样会消解很多意义，失去很多快乐。可是，不够聪明的你，这样的宿命才使过程珍贵。</p>
+  </div>
+</section>
+
+<div class="section-divider">· · ·</div>
+
+<!-- ==================== 四 我 ==================== -->
+<section id="ch-me" class="chapter">
+  <div class="chapter-num">四</div>
+  <div class="chapter-header reveal">
+    <h2 class="ch-title">我：周旋久，且携行</h2>
+    <p class="ch-sub">成长的代价 · 致谢活到现在的自己</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 240 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <path d="M5 90 Q50 45 95 78 Q140 40 180 72 Q210 50 238 65 L238 130 L5 130Z" stroke="#5a5448" stroke-width="1.8" fill="none" opacity="0.65"/>
+        <path d="M5 100 Q60 60 100 88 Q145 55 185 82 Q215 65 238 78 L238 130 L5 130Z" stroke="#5a5448" stroke-width="1" fill="none" opacity="0.65"/>
+        <path d="M18 115 Q45 95 65 102 Q80 108 90 96 Q105 80 125 90 Q145 100 155 86 Q170 72 195 84 Q215 95 232 88" stroke="#6b6458" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-dasharray="7 5"/>
+        <circle cx="88" cy="98" r="1.2" fill="#6b6458" opacity="0.55"/>
+        <circle cx="92" cy="100" r="0.8" fill="#6b6458" opacity="0.5"/>
+        <circle cx="152" cy="88" r="1" fill="#6b6458" opacity="0.55"/>
+        <circle cx="55" cy="94" r="5" stroke="#c4a060" stroke-width="1.2" fill="none"/>
+        <line x1="60" y1="94" x2="70" y2="100" stroke="#c4a060" stroke-width="0.9" stroke-linecap="round"/>
+        <circle cx="185" cy="30" r="14" stroke="#c4a060" stroke-width="1.2" fill="none" opacity="0.5"/>
+        <circle cx="188" cy="27" r="10" fill="#0b0b0d" opacity="0.7"/>
+        <circle cx="184" cy="25" r="2.5" stroke="#c4a060" stroke-width="0.5" fill="none" opacity="0.5"/>
+        <circle cx="191" cy="29" r="1.8" stroke="#c4a060" stroke-width="0.5" fill="none" opacity="0.65"/>
+        <circle cx="186" cy="32" r="1.2" stroke="#c4a060" stroke-width="0.4" fill="none" opacity="0.65"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>生无异象，更无前世记忆，记事的年岁约莫四五。上山砍弃木，割干草，搬红砖；下田捣花生，筛稻谷，吹闲凉。成长的代价除了接近死亡，还连同过去的记忆都无法确定真伪，难掩孱弱的内心。谈及过往，追根溯源，却亦是人的一份归属。</p>
+    <p>那时候年纪小，只知道书上和电视上说棺材是给离世之人准备的列车，通往地狱或是天堂，与活着的人永隔天地。我总是畏惧死亡，所以偶尔想到生命终止时就会泪湿枕被。而隔墙的那口棺材，直到奶奶离世的那个黎明，也没让我脱困，反倒心中一座大山松垮，塌裂几处断崖——对外天不怕地不怕、面容如兽的父亲哭得不像是哭……直到父亲说奶奶走了，直到若干年后我知道了悲极生乐就是笑。</p>
+  </div>
+
+  <div class="pull-quote reveal">
+    "老了的男孩忘了哭该是怎么牵动脸上的器官，哭声该是怎样发出，所以像是在笑。"
+  </div>
+
+  <div class="content-block reveal">
+    <p>十二三的年岁，炙热的夏天，母亲卧在地上嘴巴吐着白沫，双手和双脚僵直地外伸，全身颤抖，呜呜声鸣像是要将魂魄吐出。旁边只有八九岁孩童智商与脾性的兄长，一直哭喊着妈妈。我憋着泪，跑到邻居家，哽咽地说，恐慌地听。于是按着鼻子以下嘴巴以上的位置，人中，不会遗忘。母亲的癫痫病，是我童年的梦魇。放学的傍晚应是欢愉的，可有那么两个小孩在马路旁啜泣地守着呜咽的母亲醒来，等着带他们回家的母亲醒来。</p>
+    <p>时如白驹过隙吗？不，时间并不像白马那般豪迈又浪漫，它是残忍的，像蜘蛛不紧不慢地一点一点蚕食猎物。从好学生到差生，从纯粹到浑浊，细数过往其实很难找到互联网上人人感叹的缺憾。当真没有？有的，却难觅。是否连潜意识里，那个深处的自己都不敢暴露太多欲望。</p>
+  </div>
+
+  <div class="concept-illus reveal">
+    <svg viewBox="0 0 200 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <g>
+        <line x1="100" y1="10" x2="100" y2="100" stroke="#5a5448" stroke-width="0.7" opacity="0.55"/>
+        <line x1="38" y1="55" x2="162" y2="55" stroke="#5a5448" stroke-width="0.7" opacity="0.55"/>
+        <line x1="56" y1="16" x2="144" y2="94" stroke="#5a5448" stroke-width="0.7" opacity="0.65"/>
+        <line x1="144" y1="16" x2="56" y2="94" stroke="#5a5448" stroke-width="0.7" opacity="0.65"/>
+        <line x1="62" y1="90" x2="138" y2="20" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <line x1="138" y1="90" x2="62" y2="20" stroke="#5a5448" stroke-width="0.5" opacity="0.5"/>
+        <polygon points="70,22 100,30 130,22 140,42 130,68 100,80 70,68 60,42" stroke="#5a5448" stroke-width="0.9" fill="none" opacity="0.55"/>
+        <polygon points="80,32 100,40 120,32 128,46 120,60 100,70 80,60 72,46" stroke="#5a5448" stroke-width="0.8" fill="none" opacity="0.6"/>
+        <polygon points="90,40 100,46 110,40 114,48 110,56 100,60 90,56 86,48" stroke="#5a5448" stroke-width="0.7" fill="none" opacity="0.5"/>
+        <ellipse cx="100" cy="55" rx="4" ry="3.5" stroke="#6b6458" stroke-width="1.3" fill="none"/>
+        <circle cx="100" cy="48" r="2.8" stroke="#6b6458" stroke-width="1" fill="none"/>
+        <line x1="97" y1="54" x2="90" y2="46" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="101" y1="54" x2="106" y2="47" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="96" y1="55" x2="88" y2="54" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="104" y1="55" x2="112" y2="54" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="97" y1="56" x2="91" y2="62" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="101" y1="56" x2="107" y2="61" stroke="#6b6458" stroke-width="0.7" stroke-linecap="round"/>
+        <line x1="98" y1="57" x2="94" y2="64" stroke="#6b6458" stroke-width="0.6" stroke-linecap="round"/>
+        <line x1="102" y1="57" x2="106" y2="64" stroke="#6b6458" stroke-width="0.6" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="content-block reveal">
+    <p>我从未给自己的青春谋求一个成功叙事，总觉亏欠自己太多。譬如成绩，不曾上过台发表怎样的获奖感言；譬如旅行，尚且走不进朋友圈里所看到的繁花世界；譬如恋爱，未能如眼中瞩目的行人在校园牵起谁的手。没关系，我有一个家，有一个健康的身体，很够了。</p>
+  </div>
+</section>
+
+<div class="section-divider">· · ·</div>
+
+<!-- ==================== 结尾 ==================== -->
+<section id="ending">
+  <div class="chapter-num" style="position:static;margin-bottom:1rem;">末</div>
+  <p class="end-line reveal">谨以此文，致谢活到现在的自己。</p>
+  <p class="end-line reveal" style="font-size:0.95rem;color:var(--ink-dim)">如未见证，即是幸免。</p>
+  <p class="end-line reveal" style="font-size:1.05rem;margin-top:1rem;">此行务虚，衷谢陪同。</p>
+  <p class="end-sign reveal" style="margin-top:3rem;">—— 务虚此行 · 终 ——</p>
+</section>
+
+</div><!-- /#main -->
+
+<script>
+(function(){
+  const container = document.getElementById('particles');
+  for(let i=0; i<25; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random()*100 + '%';
+    p.style.animationDelay = Math.random()*15 + 's';
+    p.style.animationDuration = (10 + Math.random()*20) + 's';
+    container.appendChild(p);
+  }
+})();
+
+(function(){
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.tl-nav a');
+  const tlBar = document.getElementById('tl-bar');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        const id = entry.target.id;
+        navLinks.forEach(a => {
+          a.classList.remove('active');
+          if(a.dataset.section === id) a.classList.add('active');
+        });
+      }
+    });
+  }, { threshold: 0.3, rootMargin: '-20% 0px -20% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    tlBar.style.height = Math.min(progress, 100) + '%';
+  });
+})();
+
+(function(){
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+  reveals.forEach(el => revealObserver.observe(el));
+})();
+</script>
+</body>
 </html>
